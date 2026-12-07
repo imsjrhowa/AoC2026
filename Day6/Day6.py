@@ -214,6 +214,7 @@ def translate_map(nodes, anchor_node, target_pos):
     result = {}
     for node, (r, c) in nodes.items():
         result[node] = (r + dr, c + dc)
+        
     return result
 
 def p2(f):
