@@ -1,21 +1,13 @@
 # AoC 2026 Day 7
-#Challenge 1 = 
-#Challenge 2 = 
+#Challenge 1 = 16477,15111
+#Challenge 2 = 15797,15050
 
 import sys
 import os
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, List
-
-# A is at 10606,13707
-# B is +17,-161 from A
-# C is -91,+60 from D
-# E is at 10379,13888
-# G is +0,-0 from H
-# SHOVEL is between F and C
-# F is at 9960,13817
-# D is between E and B
+import z3
 
 @dataclass
 class Inst:
@@ -85,7 +77,6 @@ def p1(f):
         instruction_array.append( processInstruction(line.strip()) )
 
     inst_dict = {inst.value: inst for inst in instruction_array}
-
     start = "SHOVEL"
 
     ret = getValue(start ,0,0)
@@ -95,9 +86,52 @@ def p1(f):
 with open(os.path.join(sys.path[0], "input.txt"), "r") as f:
     print("Challenge 1 = ",p1(f))
 
+coords = {}
+def get_var(name):
+    global coords
+    if name not in coords:
+      # Use z3.Real instead of z3.Int to avoid unsolvable midpoints
+      # on disconnected, unused noise equations in the input.
+      coords[name] = (z3.Real(f"{name}_x"), z3.Real(f"{name}_y"))
+    return coords[name]
 
 def p2(f):
-    ret = 0
+  solver = z3.Solver()
+
+  if True:
+    for line in f:
+        parts = line.strip().split()
+        if not parts:
+            continue
+
+        target_x, target_y = get_var(parts[0])
+
+        if parts[2] == "at":
+            # Format: "A is at 123,456"
+            x, y = map(int, parts[3].split(","))
+            solver.add(target_x == x)
+            solver.add(target_y == y)
+
+        elif parts[2] == "between":
+            # Format: "A is between B and C"
+            b_x, b_y = get_var(parts[3])
+            c_x, c_y = get_var(parts[5])
+            solver.add(2 * target_x == b_x + c_x)
+            solver.add(2 * target_y == b_y + c_y)
+
+        else:
+            # Format: "A is +12,-34 from B"
+            dx, dy = map(int, parts[2].split(","))
+            b_x, b_y = get_var(parts[4])
+            solver.add(target_x == b_x + dx)
+            solver.add(target_y == b_y + dy)
+
+    if solver.check() == z3.sat:
+        model = solver.model()
+        x_coord, y_coord = get_var("X")
+        ret = model[x_coord],model[y_coord]
+    else:
+        ret = 0,0
     return ret
 
 with open(os.path.join(sys.path[0], "input.txt"), "r") as f:
