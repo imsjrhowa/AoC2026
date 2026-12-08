@@ -4,7 +4,7 @@
 
 import sys
 import os
-
+from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, List
 
@@ -57,7 +57,26 @@ def processInstruction(line):
 
     return Inst(id,action,x,y,frm)
 
+inst_dict = {}
+
+def getValue(I, x, y):
+    global inst_dict
+
+    local = inst_dict[I]
+    print(local)
+
+    if inst_dict[I].action == "set":
+        return (inst_dict[I].x, inst_dict[I].y )
+    elif inst_dict[I].action == "add":
+        (rx,ry) = getValue(inst_dict[I].frm,0,0)
+        return ( rx + inst_dict[I].x , ry + inst_dict[I].y )
+    elif inst_dict[I].action == "btw":
+        (x1,y1) = getValue(inst_dict[I].x,0,0)
+        (x2,y2) = getValue(inst_dict[I].y,0,0)
+        return ((x1+x2)//2, (y1+y2)//2)
+
 def p1(f):
+    global inst_dict
     ret = 0
 
     instruction_array = []
@@ -68,10 +87,12 @@ def p1(f):
     inst_dict = {inst.value: inst for inst in instruction_array}
 
     start = "SHOVEL"
-    
+
+    ret = getValue(start ,0,0)
+
     return ret
 
-with open(os.path.join(sys.path[0], "sample.txt"), "r") as f:
+with open(os.path.join(sys.path[0], "input.txt"), "r") as f:
     print("Challenge 1 = ",p1(f))
 
 
