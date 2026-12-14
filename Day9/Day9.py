@@ -19,6 +19,24 @@ OPPOSITE = {
     "R": "L"
 }
 
+
+
+# ┌
+# ┘
+# └
+# ┐
+# │
+# ─
+# .
+
+# '|', (char)0xB3
+# '-', (char)0xC4
+# 'F', (char)0xDA
+# '7', (char)0xBF
+# 'L', (char)0xC0
+# 'J', (char)0xD9
+
+
 SHAPES = {
     frozenset(["U", "D"]): "|",
     frozenset(["L", "R"]): "-",
@@ -89,6 +107,7 @@ def p1(f):
             if ch in BASE_TIME:
                 ret += BASE_TIME[ch] * (1 + r + 1000 * c)
 
+    # print the grid.
     for r in range(rows):
         for c in range(cols):
             print(grid[r][c],end="")
@@ -97,7 +116,7 @@ def p1(f):
     
     return ret
 
-with open(os.path.join(sys.path[0], "input.txt"), "r") as f:
+with open(os.path.join(sys.path[0], "sample.txt"), "r") as f:
     print("Challenge 1 = ",p1(f))
 
 
