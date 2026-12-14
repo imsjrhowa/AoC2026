@@ -1,177 +1,103 @@
 # AoC 2026 Day 9
-#Challenge 1 = 
+#Challenge 1 = 8151236441
 #Challenge 2 = 
 
 import sys
 import os
 
-from dataclasses import dataclass, field
-from typing import Any, List
-import z3
+DIRS = {
+    "U": (-1, 0),
+    "D": (1, 0),
+    "L": (0, -1),
+    "R": (0, 1),
+}
 
-@dataclass
-class Node:
-    value: Any
-    x: Any
-    y: Any
-    l: Any
-    r: Any
-    t: Any
-    b: Any    
+OPPOSITE = {
+    "U": "D", 
+    "D": "U", 
+    "L": "R", 
+    "R": "L"
+}
 
-#   t
-# l + r
-#   b
+SHAPES = {
+    frozenset(["U", "D"]): "|",
+    frozenset(["L", "R"]): "-",
+    frozenset(["U", "R"]): "L", #bl
+    frozenset(["U", "L"]): "J", #br
+    frozenset(["D", "L"]): "7", #tr
+    frozenset(["D", "R"]): "F", #tl
+}
 
+CHAR_TO_DIRS = {v: k for k, v in SHAPES.items()}
 
-# F-7
-# |#|
-# L-J
-
-#  ...#..
-#  ......
-#  F...F.
-#  L..7..
-#  ......
-#  ...#..
-
-grid = []
-map_nodes = {}
-
-def get_value(x, y):
-    if 0 <= y < len(grid) and 0 <= x < len(grid[y]):
-        return grid[y][x]
-    return None
-
-def get_node(x,y) -> Node:  
-    if (x,y) not in map_nodes:
-        return None
-    return map_nodes[(x,y)]
-
-def process_node(n:Node):
-    global map_nodes
-
-    x = n.x
-    y = n.y
-
-    if n.value == '#':
-        return
-    
-    # F
-    if get_node(x-1,y) == None and get_node(x,y-1) == None:
-        n.value = 'F'
-    elif (get_node(x-1,y) == None or get_node(x-1,y).r == 0) and (get_node(x,y-1) == None or get_node(x,y-1).b == 0):
-        n.value = 'F'
-
-    # 7
-    if get_node(x+1,y) == None and get_node(x,y-1) == None:
-        n.value = '7'    
-    elif (get_node(x+1,y) == None or get_node(x+1,y).l == 0) and (get_node(x,y-1) == None or get_node(x,y-1).b == 0):
-        n.value = '7'
-    
-
-    # J
-    if get_node(x+1,y) == None and get_node(x,y+1) == None:
-        n.value = 'J'
-    elif (get_node(x+1,y) == None or get_node(x+1,y).l == 0) and (get_node(x,y+1) == None or get_node(x,y+1).t == 0):
-        n.value = 'J'
-
-    # L
-    if get_node(x-1,y) == None and get_node(x,y+1) == None:
-        n.value = 'L'
-    elif (get_node(x-1,y) == None or get_node(x-1,y).r == 0) and (get_node(x,y+1) == None or get_node(x,y+1).t == 0):
-        n.value = 'L'
-
-    if x == 1 and y == 0:
-        print("")
-
-
-    if get_node(x,y).value == '.':
-        # -
-        if (get_node(x-1,y) != None and get_node(x-1,y).r == 1 and get_node(x-1,y).value != '.' ) and (get_node(x+1,y) != None and get_node(x+1,y).l == 1 and get_node(x+1,y).value != '.'):
-            n.value = '-'
-
-        # |
-        if (get_node(x,y-1) != None and get_node(x,y-1).b == 1 and get_node(x,y-1).value != '.' ) and (get_node(x,y+1) != None and get_node(x,y+1).t == 1 and get_node(x,y+1).value != '.'):
-            n.value = '|'
-
-    
-
-def config_node(n):
-    global map_nodes
-
-    if n.value == 'F':
-        n.b = 1
-        n.r = 1
-    elif n.value == '7':
-        n.b = 1
-        n.l = 1
-    elif n.value == 'J':
-        n.t = 1
-        n.l = 1
-    elif n.value == 'L':
-        n.t = 1
-        n.r = 1
-    elif n.value == '|':
-        n.t = 1
-        n.b = 1
-    elif n.value == '-':
-        n.l = 1
-        n.r = 1
-    elif n.value == '.':
-        n.t = 1
-        n.r = 1
-        n.b = 1
-        n.l = 1
-
-    map_nodes[(n.x,n.y)] = n
+BASE_TIME = {
+    "|": 2,
+    "-": 3,
+    "F": 5,
+    "7": 7,
+    "L": 11,
+    "J": 13,
+}
 
 def p1(f):
     ret = 0
-    global grid
-    global map_nodes
-
     grid = [list(line.strip()) for line in f]
+    
+    rows = len(grid)
+    cols = len(grid[0])
 
-    map_nodes = {}
+    changed = True
+    while changed:
+        changed = False
+        for r in range(rows):
+            for c in range(cols):
 
-    for x in range(len(grid)):
-        for y in range(len(grid[0])):
-            map_nodes[(x,y)] = Node(get_value(x,y),x,y,0,0,0,0)
+                # skip non open
+                if grid[r][c] != ".":
+                    continue
 
-    print(get_node(0,0))
+                forced = set()
+                possible = set()
 
-    for n in map_nodes:
-        config_node(map_nodes[n])
+                for d, (dr, dc) in DIRS.items():
+                    nr = r + dr
+                    nc = c + dc
 
-    for n in map_nodes:
-        process_node(map_nodes[n])        
-        config_node(map_nodes[n])
+                    # on map
+                    if not (0 <= nr < rows and 0 <= nc < cols):
+                        continue
+                    
+                    neighbor = grid[nr][nc]
 
-    for n in map_nodes:
-        process_node(map_nodes[n])        
-        config_node(map_nodes[n])
+                    if neighbor == ".":
+                        possible.add(d)
+                    elif neighbor in CHAR_TO_DIRS:
+                        if OPPOSITE[d] in CHAR_TO_DIRS[neighbor]:
+                            possible.add(d)
+                            forced.add(d)
 
+                if len(forced) == 2:
+                    grid[r][c] = SHAPES[frozenset(forced)]
+                    changed = True
+                elif len(possible) == 2:
+                    grid[r][c] = SHAPES[frozenset(possible)]
+                    changed = True
 
-    for n in map_nodes:
-        config_node(map_nodes[n])
+    for r in range(rows):
+        for c in range(cols):
+            ch = grid[r][c]
+            if ch in BASE_TIME:
+                ret += BASE_TIME[ch] * (1 + r + 1000 * c)
 
+    for r in range(rows):
+        for c in range(cols):
+            print(grid[r][c],end="")
+        print("",end="\n")
 
-    print(get_node(0,0))
-
-
-
-    for x in range(len(grid)):
-        for y in range(len(grid[0])):
-            print(map_nodes[(y,x)].value, end=" ")
-
-        print("", end="\n")
-
-
-
+    
     return ret
 
-with open(os.path.join(sys.path[0], "sample.txt"), "r") as f:
+with open(os.path.join(sys.path[0], "input.txt"), "r") as f:
     print("Challenge 1 = ",p1(f))
 
 
