@@ -5,22 +5,6 @@
 import sys
 import os
 
-DIRS = {
-    "U": (-1, 0),
-    "D": (1, 0),
-    "L": (0, -1),
-    "R": (0, 1),
-}
-
-OPPOSITE = {
-    "U": "D", 
-    "D": "U", 
-    "L": "R", 
-    "R": "L"
-}
-
-
-
 # ┌
 # ┘
 # └
@@ -36,6 +20,19 @@ OPPOSITE = {
 # 'L', (char)0xC0
 # 'J', (char)0xD9
 
+DIRS = {
+    "U": (-1, 0),
+    "D": (1, 0),
+    "L": (0, -1),
+    "R": (0, 1),
+}
+
+OPPOSITE = {
+    "U": "D", 
+    "D": "U", 
+    "L": "R", 
+    "R": "L"
+}
 
 SHAPES = {
     frozenset(["U", "D"]): "|",
@@ -81,7 +78,7 @@ def p1(f):
                     nr = r + dr
                     nc = c + dc
 
-                    # on map
+                    # is this point even on the grid
                     if not (0 <= nr < rows and 0 <= nc < cols):
                         continue
                     
@@ -100,6 +97,7 @@ def p1(f):
                 elif len(possible) == 2:
                     grid[r][c] = SHAPES[frozenset(possible)]
                     changed = True
+
 
     for r in range(rows):
         for c in range(cols):
